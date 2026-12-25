@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cirrus | City forecast</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Arial,sans-serif}
+main{width:min(1120px,91%);margin:auto;padding:32px 0 64px}
+header,section,nav,form,li{display:flex;align-items:center;gap:14px}
+header,section{justify-content:space-between;flex-wrap:wrap}
+a{color:inherit;text-underline-offset:5px}
+h1,h2,p{margin:0 0 16px}
+h1{font-size:clamp(42px,7vw,84px);line-height:1;letter-spacing:-.065em}
+small{font:bold 12px monospace;letter-spacing:1.4px;text-transform:uppercase}
+button,input,.btn{font:inherit;border:0;padding:12px 18px;border-radius:12px}
+button,.btn{display:inline-block;cursor:pointer;background:var(--ink);color:var(--bg);font-weight:bold;text-decoration:none;transition:.2s}
+button:hover,.btn:hover{transform:translateY(-2px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:20px}
+article{border-radius:22px;padding:28px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;transform:none!important}}
+
+:root{--ink:#14324f;--bg:#e6f4ff}
+body{min-height:100vh;background:linear-gradient(145deg,#93caff,#fef4df)}
+header{margin-bottom:7vh}
+input{min-width:0;width:100%}
+form{max-width:500px}
+section{background:#ffffff99;padding:32px;border-radius:26px;margin:24px 0}
+strong{font-size:clamp(42px,6vw,80px);letter-spacing:-.05em}
+.grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+article{background:#fff9;text-align:center;padding:22px 10px}
+article span{display:block;font-size:40px}footer{margin-top:24px}
+
+</style></head>
+<body><main>
+<header><b>☁ Cirrus</b><form><input type="search" aria-label="City" placeholder="Search city" maxlength="80" required><button>Search</button></form></header>
+<p role="status"></p><div id="report" hidden>
+<section><div><small>Current weather</small><h1></h1><div id="condition"></div></div><strong></strong></section>
+<h2>Five-day forecast</h2><div class="grid"></div></div>
+<footer><a href="https://open-meteo.com/">Weather data by Open-Meteo</a> · Local dates · °C</footer></main><script>
+
+const $=s=>document.querySelector(s);
+let version=0;
+function icon(c,day=true){
+ if(c===0)return day?['☀️','Clear']:['🌙','Clear'];
+ if(c<=3)return [c===3||!day?'☁️':'🌤️',c===3?'Overcast':'Partly cloudy'];
+ if(c<=48)return ['🌫️','Fog'];
+ if(c>=95)return ['⛈️','Thunderstorms'];
+ if((c>=71&&c<80)||c>=85)return ['🌨️','Snow'];
+ return ['🌧️',c<60?'Drizzle':'Rain'];
+}
+async function get(url,params){
+ const response=await fetch(url+'?'+new URLSearchParams(params),{signal:AbortSignal.timeout(12000)});
+ if(!response.ok)throw Error();
+ return response.json();
+}
+async function load(city){
+ const id=++version, status=$('[role=status]');
+ $('#report').hidden=true;
+ if(city.length<2||!/[\p{L}]/u.test(city)){status.textContent='Enter a city name with at least two characters.';return}
+ status.textContent='Checking the forecast…';
+ try{
+  const geo=await get('https://geocoding-api.open-meteo.com/v1/search',{name:city,count:1,language:'en'});
+  if(id!==version)return;
+  const place=geo.results?.[0];
+  if(!place){status.textContent='City not found. Check the spelling and try again.';return}
+  const {latitude,longitude}=place;
+  const {current:c,daily:d}=await get('https://api.open-meteo.com/v1/forecast',{
+    latitude,longitude,timezone:'auto',forecast_days:5,current:'temperature_2m,weather_code,is_day',
+    daily:'weather_code,temperature_2m_max,temperature_2m_min'});
+  if(id!==version)return;
+  if(!Number.isFinite(c.temperature_2m)||d.time.length!==5)throw Error();
+  $('h1').textContent=[place.name,place.admin1,place.country].filter(Boolean).join(', ');
+  $('strong').textContent=Math.round(c.temperature_2m)+'°C';
+  $('#condition').textContent=icon(c.weather_code,c.is_day).join(' ')+' · '+c.time.slice(11)+' local time';
+  $('.grid').replaceChildren();
+  d.time.forEach((date,i)=>{
+   const card=document.createElement('article');
+   const [symbol,label]=icon(d.weather_code[i]);
+   const day=new Date(date+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric'});
+   card.innerHTML=`<b>${day}</b><span>${symbol}</span><p>${label}</p><b>${Math.round(d.temperature_2m_max[i])}°</b> / ${Math.round(d.temperature_2m_min[i])}°`;
+   $('.grid').append(card);
+  });
+  status.textContent='';$('#report').hidden=false;
+ }catch{if(id===version)status.textContent='Forecast unavailable. Check your connection and search again.'}
+}
+$('form').onsubmit=e=>{e.preventDefault();load($('input').value.trim())};
+load('Phagwara');
+
+</script></body></html>
