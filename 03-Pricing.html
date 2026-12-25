@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit | Pricing</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Arial,sans-serif}
+main{width:min(1120px,91%);margin:auto;padding:32px 0 64px}
+header,section,nav,form,li{display:flex;align-items:center;gap:14px}
+header,section{justify-content:space-between;flex-wrap:wrap}
+a{color:inherit;text-underline-offset:5px}
+h1,h2,p{margin:0 0 16px}
+h1{font-size:clamp(42px,7vw,84px);line-height:1;letter-spacing:-.065em}
+small{font:bold 12px monospace;letter-spacing:1.4px;text-transform:uppercase}
+button,input,.btn{font:inherit;border:0;padding:12px 18px;border-radius:12px}
+button,.btn{display:inline-block;cursor:pointer;background:var(--ink);color:var(--bg);font-weight:bold;text-decoration:none;transition:.2s}
+button:hover,.btn:hover{transform:translateY(-2px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:20px}
+article{border-radius:22px;padding:28px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;transform:none!important}}
+
+:root{--bg:#101022;--ink:#faf9ff}
+main{text-align:center}
+header{margin-bottom:54px}
+h1{font-size:clamp(40px,6vw,68px)}
+nav{display:inline-flex;background:#272740;padding:5px;border-radius:16px;margin:12px auto 36px;gap:0}
+button{background:transparent;color:white}
+button[aria-pressed=true],article button{background:#ceff85;color:#1c2414}
+article{text-align:left;background:#202038;border:1px solid #434362;transition:.25s}
+article:nth-child(2){background:#383065;border-color:#b8a8ff}
+article:nth-child(2) small{display:inline-block;background:#ceff85;color:#203020;padding:6px 18px 6px 10px;clip-path:polygon(0 0,100% 0,90% 50%,100% 100%,0 100%)}
+article:hover,article:focus-within{transform:translateY(-6px);border-color:#ceff85;box-shadow:0 12px 32px #0004}
+b{font-size:42px;letter-spacing:-2px}
+p,li{color:#d4d1eb}
+ul{padding:16px 0;border-top:1px solid #ffffff38}
+li{margin:10px 0}
+li:before{content:'✓';color:#ceff85}
+article button{width:100%}
+#status{margin-top:24px}
+
+</style></head>
+<body><main>
+<header><strong>◉ Orbit</strong><small>Team workspace</small></header>
+<h1>Plans for every team</h1><p>Pay yearly and save 20% on any plan.</p>
+<nav aria-label="Billing frequency"><button>Monthly</button><button>Yearly</button></nav>
+<div class="grid"></div><p id="status" role="status"></p></main><script>
+
+const plans = [
+ ['Starter',10,'1 member','5 projects','2 GB storage'],
+ ['Studio',25,'5 members','50 projects','50 GB storage'],
+ ['Business',60,'20 members','Unlimited projects','500 GB storage']
+];
+const statusLine=document.querySelector('#status');
+function show(yearly){
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',Boolean(i)===yearly));
+ statusLine.textContent='';
+ const grid=document.querySelector('.grid');
+ grid.replaceChildren();
+ plans.forEach(([name,price,...features],i)=>{
+   const rate=yearly?price*0.8:price;
+   const card=document.createElement('article');
+   card.innerHTML=`<small>${['Solo','Most popular','Scale'][i]}</small><h2>${name}</h2>
+   <b>$${rate}</b> / month<p>${yearly?'$'+rate*12+' billed yearly':'Billed monthly'}</p>
+   <ul>${features.map(f=>'<li>'+f+'</li>').join('')}</ul><button>Choose ${name}</button>`;
+   card.querySelector('button').onclick=()=>{
+     statusLine.textContent=name+' selected · $'+(yearly?rate*12+' per year':rate+' per month')+' · Demo only';
+     statusLine.scrollIntoView({block:'nearest'});
+   };
+   grid.append(card);
+ });
+}
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>show(Boolean(i)));
+show(false);
+
+</script></body></html>
