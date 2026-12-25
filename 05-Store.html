@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fold | Paper goods</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Arial,sans-serif}
+main{width:min(1120px,91%);margin:auto;padding:32px 0 64px}
+header,section,nav,form,li{display:flex;align-items:center;gap:14px}
+header,section{justify-content:space-between;flex-wrap:wrap}
+a{color:inherit;text-underline-offset:5px}
+h1,h2,p{margin:0 0 16px}
+h1{font-size:clamp(42px,7vw,84px);line-height:1;letter-spacing:-.065em}
+small{font:bold 12px monospace;letter-spacing:1.4px;text-transform:uppercase}
+button,input,.btn{font:inherit;border:0;padding:12px 18px;border-radius:12px}
+button,.btn{display:inline-block;cursor:pointer;background:var(--ink);color:var(--bg);font-weight:bold;text-decoration:none;transition:.2s}
+button:hover,.btn:hover{transform:translateY(-2px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:20px}
+article{border-radius:22px;padding:28px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;transform:none!important}}
+
+:root{--bg:#fbf7f0;--ink:#332820}
+header{padding-bottom:32px}
+h1{margin:30px 0}
+article{background:white;padding:16px}
+.cover{height:195px;display:grid;place-items:center;border-radius:12px;margin-bottom:18px}
+.cover div{display:grid;place-items:center;transform:rotate(-13deg);height:138px;width:102px;box-shadow:inset 6px 0 #0002,2px 3px #fff,6px 9px 14px #0003;color:white;font:38px Georgia}
+.cover div.round{height:114px;border-radius:50%}
+.cover div.wide{height:94px;width:152px}
+dialog{width:min(480px,95%);border:0;border-radius:20px;color:inherit;padding:24px}
+dialog::backdrop{background:#25170899}
+li{flex-wrap:wrap;border-top:1px solid #ddd;padding:14px 0;gap:8px}
+li span{flex:1;min-width:100px}
+li button{padding:6px 12px}
+ul{padding:0}
+button:disabled{opacity:.45;cursor:default}
+#summary{position:sticky;top:0;background:var(--bg);padding:14px 0;z-index:1}
+
+</style></head>
+<body><main>
+<section id="summary"><b>Fold / Paper goods</b><button id="cart">Bag (0)</button></section>
+<h1>For your desk.</h1><p role="status">Small stationery essentials · Prices in INR</p>
+<div class="grid"></div>
+<dialog aria-labelledby="title"><section><h2 id="title">Your bag</h2><button id="close" aria-label="Close">×</button></section>
+<ul></ul><p id="total"></p><button id="next">Checkout preview</button></dialog></main><script>
+
+const $=s=>document.querySelector(s);
+const items=[
+ {name:'Field journal',price:349,color:'#34594b',mark:'F.'},
+ {name:'Weekly planner',price:499,color:'#ae5031',mark:'7/7',shape:'wide'},
+ {name:'Circle notes',price:129,color:'#705483',mark:'✳',shape:'round'},
+ {name:'Pocket diary',price:229,color:'#364c87',mark:'P.'},
+ {name:'Sketch pad',price:389,color:'#966628',mark:'〰',shape:'wide'},
+ {name:'Dot notebook',price:279,color:'#91405c',mark:'∴'}];
+const qty=items.map(()=>0);
+const bag=$('dialog');
+let preview=false;
+function update(){
+ let count=0,total=0;
+ $('ul').replaceChildren();
+ items.forEach(({name,price},i)=>{
+  if(!qty[i])return;
+  count+=qty[i];total+=qty[i]*price;
+  const row=document.createElement('li');
+  row.innerHTML=`<span>${name} × ${qty[i]}</span><b>₹${price*qty[i]}</b>`;
+  if(!preview)for(const delta of [-1,1]){
+   const button=document.createElement('button');
+   button.textContent=delta===1?'+':'−';
+   button.setAttribute('aria-label',(delta===1?'Increase ':'Decrease ')+name);
+   button.onclick=()=>{qty[i]+=delta;update()};
+   row.append(button);
+  }
+  $('ul').append(row);
+ });
+ $('#cart').textContent='Bag ('+count+') · ₹'+total;
+ $('#title').textContent=preview?'Checkout preview':'Your bag';
+ $('#total').textContent=count?'Total ₹'+total+(preview?' · Demo only. No payment will be taken.':''):'Your bag is empty.';
+ $('#next').disabled=!count;
+ $('#next').textContent=preview?'Edit bag':'Checkout preview';
+}
+items.forEach(({name,price,color,mark,shape},i)=>{
+ const card=document.createElement('article');
+ card.innerHTML=`<div aria-hidden="true" class="cover" style="background:${color}26"><div class="${shape||''}" style="background:${color}">${mark}</div></div>
+ <h2>${name}</h2><section><b>₹${price}</b><button>Add to bag +</button></section>`;
+ card.querySelector('button').onclick=()=>{qty[i]++;update();$('[role=status]').textContent=name+' added to your bag.'};
+ $('.grid').append(card);
+});
+$('#cart').onclick=()=>{preview=false;update();bag.showModal()};
+$('#next').onclick=()=>{preview=!preview;update()};
+$('#close').onclick=()=>bag.close();
+update();
+
+</script></body></html>
